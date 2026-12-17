@@ -1,19 +1,13 @@
 spring:
   application:
     name: demo
-  datasource:
-    url: jdbc:mysql://localhost:3306/local_db
-    username: root
-    password: ${DB_PASSWORD}
+  profiles:
+    default: local   # 프로파일을 지정하지 않으면 local(H2)로 실행. 서버에서는 SPRING_PROFILES_ACTIVE=prod
   jpa:
-    hibernate:
-      ddl-auto: update
     show-sql: true
 
-# JWT 설정
-# secret: 토큰 서명용 비밀키 (영문 32자 이상). 실서비스에서는 반드시 환경변수 JWT_SECRET으로 따로 지정
+# JWT 설정 (공통). secret은 프로파일별 파일(application-local / application-prod)에서 지정
 jwt:
-  secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
   access-expiration-minutes: 15   # 로그인 인증 토큰의 유효기간
   refresh-expiration-days: 7      # 리프레시 토큰: 길게 (액세스 토큰 재발급용)
 
@@ -21,4 +15,3 @@ jwt:
 logging:
   level:
     org.hibernate.orm.jdbc.bind: trace
-

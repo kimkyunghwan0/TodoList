@@ -1,0 +1,13 @@
+# 로컬 개발 / 테스트용: 메모리 H2 (설치 불필요, 앱을 끄면 데이터 삭제)
+spring:
+  datasource:
+    url: jdbc:h2:mem:local_db;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop   # 시작할 때 테이블 생성, 종료할 때 삭제
+
+# JWT 토큰 서명용 비밀키 (영문 32자 이상). 로컬은 개발용 기본값으로 동작, 필요하면 환경변수 JWT_SECRET으로 덮어씀
+jwt:
+  secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
