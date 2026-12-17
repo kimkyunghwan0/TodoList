@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- 문자 인코딩: 한글 등이 깨지지 않도록 UTF-8 지정 -->
+    <meta charset="UTF-8" />
+    <!-- 파비콘(탭 아이콘): "/"는 public/ 폴더를 가리키므로 public/vite.svg를 사용 -->
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <!-- 모바일 대응: 페이지 너비를 기기 화면 너비에 맞추고 확대/축소 없이 100%로 표시 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 브라우저 탭에 표시되는 제목 -->
+    <title>Demo</title>
+  </head>
+  <body>
+    <!-- React 앱이 이 div 안에 렌더링됨 (main.tsx에서 id="root"를 찾아 마운트) -->
+    <div id="root"></div>
+    <!-- 앱 진입점: Vite가 이 파일부터 시작해 TypeScript/React 코드를 번들링 -->
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
