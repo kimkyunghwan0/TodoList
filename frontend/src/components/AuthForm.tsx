@@ -41,34 +41,50 @@ export default function AuthForm({ onLogin, onSignup }: Props) {
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <form className="card auth-form" onSubmit={handleSubmit} noValidate>
       <h2>{isLogin ? '로그인' : '회원가입'}</h2>
 
-      {error && <p className="error">{error}</p>}
-
-      <input
-        placeholder="아이디"
-        value={userId}
-        autoComplete="username"
-        onChange={(e) => setUserId(e.target.value)}
-      />
-      <input
-        type="password"
-        placeholder={isLogin ? '비밀번호' : '비밀번호 (6자 이상)'}
-        value={password}
-        autoComplete={isLogin ? 'current-password' : 'new-password'}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      {!isLogin && (
-        <input
-          placeholder="이름"
-          value={userName}
-          autoComplete="name"
-          onChange={(e) => setUserName(e.target.value)}
-        />
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
-      <button type="submit" disabled={busy}>
-        {isLogin ? '로그인' : '가입하고 시작하기'}
+
+      <label className="field">
+        <span>아이디</span>
+        <input
+          placeholder={isLogin ? '아이디' : '아이디 (3자 이상)'}
+          value={userId}
+          autoComplete="username"
+          onChange={(e) => setUserId(e.target.value)}
+        />
+      </label>
+
+      <label className="field">
+        <span>비밀번호</span>
+        <input
+          type="password"
+          placeholder={isLogin ? '비밀번호' : '비밀번호 (6자 이상)'}
+          value={password}
+          autoComplete={isLogin ? 'current-password' : 'new-password'}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
+
+      {!isLogin && (
+        <label className="field">
+          <span>이름</span>
+          <input
+            placeholder="화면에 표시할 이름"
+            value={userName}
+            autoComplete="name"
+            onChange={(e) => setUserName(e.target.value)}
+          />
+        </label>
+      )}
+
+      <button type="submit" className="btn btn-primary" disabled={busy}>
+        {busy ? '처리 중...' : isLogin ? '로그인' : '가입하고 시작하기'}
       </button>
 
       <button type="button" className="link-button" onClick={switchMode}>

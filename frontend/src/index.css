@@ -1,8 +1,36 @@
+/* 전체 공통: 색상 변수와 기본 글꼴. 다른 CSS에서는 var(--이름)으로 가져다 쓴다. */
+:root {
+  --bg: #f4f5fb;
+  --surface: #ffffff;
+  --text: #1f2330;
+  --muted: #6b7280;
+  --border: #e3e6ef;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, 'Segoe UI', 'Malgun Gothic', Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
 }
 
 button {
   cursor: pointer;
+  font: inherit;
+}
+
+input {
+  font: inherit;
 }

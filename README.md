@@ -16,11 +16,14 @@ React(TypeScript) 프론트엔드와 Spring Boot REST API로 만든 JWT 인증 T
 ## 📝 소개
 
 JSP와 Spring으로 개발하던 경험을 바탕으로, React(TypeScript)와 Spring Boot REST API 구조를 익히려고 만든 Todo 앱이다.
-프론트엔드(`frontend/`)와 백엔드(`backend/`)를 한 저장소에서 관리하고, 회원가입 / 로그인 후 **내 할 일만** 추가, 조회, 수정, 삭제할 수 있다.
+프론트엔드(`frontend/`)와 백엔드(`backend/`)를 한 저장소에서 관리하고, 회원가입 / 로그인 후 **내 할 일만** 추가, 조회, 수정, 삭제하고 완료 체크를 할 수 있다.
 
 - BCrypt로 암호화한 비밀번호로 회원가입 / 로그인
 - Access 토큰 + Refresh 토큰 (`401`이 나면 프론트엔드가 자동으로 갱신)
 - 할 일은 사용자별로 관리: 각 사용자는 자기 할 일만 보고 수정할 수 있음
+- 완료 체크(체크박스, 취소선)와 전체 / 진행 중 / 완료 필터. 전체 탭은 진행 중과 완료를 나눠서 묶어 보여 주고, 묶음은 접을 수 있다
+- 마감일(지나면 빨간색), 우선순위(높음 / 보통 / 낮음), 메모, 등록 시각 저장
+- 번호순 / 최신순 / 마감일순 / 우선순위순 정렬
 
 <br />
 
@@ -53,12 +56,18 @@ JSP와 Spring으로 개발하던 경험을 바탕으로, React(TypeScript)와 Sp
 | POST | `/user/logout` | 로그아웃 |
 | GET | `/user/me` | 현재 사용자 조회 |
 | GET | `/task/getAll` | 내 할 일 목록 |
-| GET | `/task/get/{id}` | 할 일 하나 조회 |
+| GET | `/task/get/{taskNo}` | 할 일 하나 조회 |
 | POST | `/task/add` | 할 일 추가 |
-| PUT | `/task/update/{id}` | 할 일 수정 |
-| DELETE | `/task/delete/{id}` | 할 일 삭제 |
+| PUT | `/task/update/{taskNo}` | 할 일 수정 (`done`에 `'1'`(완료) / `'0'`(진행 중)을 보내면 완료 여부 변경, 보내지 않으면 유지. 마감일, 우선순위, 메모는 보낸 값으로 덮어씀) |
+| DELETE | `/task/delete/{taskNo}` | 할 일 삭제 |
 
 CORS는 `http://localhost:5173`, `http://127.0.0.1:5173`만 허용했다.
+
+할 일 API의 오류 응답은 항상 같은 모양이다. 입력 검증에 실패하면 `errors`에 필드별 오류가 함께 들어온다.
+
+```json
+{ "message": "제목을 입력하세요.", "errors": { "title": "제목을 입력하세요." } }
+```
 
 <br />
 
@@ -80,11 +89,12 @@ demo
 ├─ backend            Spring Boot (포트 8080)
 │  ├─ pom.xml         Maven 의존성 / 빌드 설정
 │  └─ src/main
-│     ├─ resources    application.yaml (DB, JWT 설정)
+│     ├─ resources    application.yaml (공통), application-local.yaml (H2), application-prod.yaml (MySQL)
 │     └─ java/com/todo/demo
 │        ├─ config       SecurityConfig (CORS, 인증 규칙)
 │        ├─ controller   UserController, TaskController
-│        ├─ dto          요청/응답 DTO
+│        ├─ dto          요청/응답 DTO (입력 검증 어노테이션 포함)
+│        ├─ exception    GlobalExceptionHandler (오류 응답 통일), ApiException (404 / 400)
 │        ├─ model        User, Task (엔티티)
 │        ├─ repository   Spring Data JPA 리포지토리
 │        ├─ security     JwtProvider, JwtAuthenticationFilter
@@ -96,7 +106,7 @@ demo
       ├─ main.tsx     React 시작점
       ├─ App.tsx      로그인 상태 관리, 화면 전환
       ├─ api          http.ts(토큰 처리), taskApi.ts, userApi.ts
-      ├─ components   AuthForm, TaskForm, TaskItem
+      ├─ components   AuthForm, TaskForm, TaskItem, TaskFields (마감일, 우선순위, 메모 입력)
       └─ types        task.ts, user.ts
 ```
 
@@ -110,22 +120,29 @@ demo
 
 **서버에 올릴 때 확인할 것**
 
-- [ ] `SPRING_PROFILES_ACTIVE=prod`를 지정했는가 (빠뜨리면 H2로 실행되어 재시작할 때마다 데이터가 사라진다)
-- [ ] `DB_PASSWORD`, `JWT_SECRET`을 환경변수로 지정했는가 (`JWT_SECRET`은 기본값 그대로 쓰면 안 된다)
+- [ ] `application.yaml`의 `spring.profiles.default`를 `prod`로 바꿨는가 (`local`로 두면 H2로 실행되어 재시작할 때마다 데이터가 사라진다)
+- [ ] `DB_PASSWORD`, `JWT_SECRET`을 환경변수로 지정했는가 (`prod`는 `JWT_SECRET` 기본값이 없어서, 지정하지 않으면 개발용 키로 대신 뜨지 않는다)
 - [ ] `application-prod.yaml`의 `ddl-auto`를 `validate` 또는 `none`으로 바꾸고, 테이블은 SQL(또는 Flyway 같은 마이그레이션 도구)로 만들었는가
 
 <br />
 
 ## 🚀 시작하기
 
-**0. 실행 환경(프로파일)**: 기본은 DB 설치가 필요 없는 **로컬(H2 메모리 DB)** 이고, 서버에서는 **MySQL**을 쓰도록 나눴다.
+**0. 실행 환경(프로파일)**: DB 설치가 필요 없는 **로컬(H2 메모리 DB)** 과 **MySQL**을 프로파일로 나눴고, 쓸 프로파일은 `application.yaml`을 직접 고쳐서 정한다.
 
 | 프로파일 | DB | 지정 방법 | 설정 파일 |
 |---|---|---|---|
-| `local` (기본) | H2 (메모리, 종료하면 데이터 삭제) | 지정하지 않음 | `application-local.yaml` |
-| `prod` | MySQL | `SPRING_PROFILES_ACTIVE=prod` | `application-prod.yaml` |
+| `local` | H2 (메모리, 종료하면 데이터 삭제) | `spring.profiles.default: local` | `application-local.yaml` |
+| `prod` | MySQL | `spring.profiles.default: prod` | `application-prod.yaml` |
 
-로컬(H2)로만 실행한다면 아래 1, 2번(MySQL, `DB_PASSWORD`)은 건너뛰어도 된다. 테스트(`mvnw install`)도 H2로 실행돼서 DB 없이 통과한다.
+```yaml
+# backend/src/main/resources/application.yaml
+spring:
+  profiles:
+    default: prod   # local(H2) 또는 prod(MySQL)
+```
+
+로컬(H2)로만 실행한다면 아래 1, 2번(MySQL, `DB_PASSWORD`)은 건너뛰어도 된다. 기본 프로파일을 `prod`로 두면 테스트(`mvnw install`)도 MySQL에 접속하므로, DB 없이 테스트하려면 `local`로 바꾸거나 `SPRING_PROFILES_ACTIVE=local ./mvnw test`처럼 한 번만 덮어쓴다.
 
 **1. 데이터베이스 만들기** (`prod`용. 테이블은 자동 생성되지만 스키마는 직접 만들어야 한다)
 
@@ -137,7 +154,6 @@ CREATE DATABASE IF NOT EXISTS local_db CHARACTER SET utf8mb4 COLLATE utf8mb4_uni
 
 | 이름 | 필수 | 설명 |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE` | 서버에서 필수 | `prod`로 지정하면 MySQL 사용 (없으면 H2) |
 | `DB_PASSWORD` | `prod`에서 필수 | MySQL root 비밀번호 |
 | `JWT_SECRET` | `local` 선택 / `prod` 필수 | JWT 서명 키. `local`은 없으면 개발용 기본값을 쓰고, `prod`는 기본값이 없어 반드시 지정해야 함 |
 
@@ -165,28 +181,26 @@ Maven이 `invalid flag: --release` 또는 `UnsupportedClassVersionError ... clas
 `JAVA_HOME`이 JDK 17 이상을 가리키는지 먼저 확인한다.
 
 **2. 환경변수는 실행하는 곳에 지정한다.** 터미널에서 지정한 값은 그 터미널 창에서만 유지되고,
-IDE에서 실행할 때는 IDE의 실행 설정에 따로 넣어야 한다.
+IDE에서 실행할 때는 IDE의 실행 설정에 따로 넣어야 한다. 아래는 MySQL(`prod`)로 실행하는 예다 (프로파일은 환경변수가 아니라 `application.yaml`에서 정한다).
 
 ```bash
 # macOS / Linux / Git Bash
 export DB_PASSWORD='본인_MySQL_비밀번호'
 export JWT_SECRET="$(openssl rand -base64 32)"    # 키 만들기: openssl rand -base64 32
-./mvnw spring-boot:run
 ```
 
 ```powershell
 # PowerShell
 $env:DB_PASSWORD = "본인_MySQL_비밀번호"
 $bytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); $env:JWT_SECRET = [Convert]::ToBase64String($bytes) 
-.\mvnw.cmd spring-boot:run
 ```
 
 **3. `mvn`이 아니라 Maven Wrapper(`mvnw`)를 쓴다.** PC에 설치된 Maven과 상관없이 프로젝트에 적힌 버전으로 실행하려고 그렇게 했다.
 버전은 `backend/.mvn/wrapper/maven-wrapper.properties`에 고정돼 있고, 처음 실행할 때 해당 버전을 자동으로 내려받는다.
 IDE의 Maven 실행 설정도 Wrapper를 쓰도록 맞췄다.
 
-**4. 테스트는 H2(메모리 DB)로 실행된다.** 프로파일을 지정하지 않으면 `local`이라서 MySQL 없이도 `mvnw install`이 통과한다.
-`prod` 프로파일로 테스트하면 MySQL 접속 정보가 필요하다.
+**4. 테스트는 기본 프로파일을 따른다.** `spring.profiles.default`가 `local`이면 H2(메모리 DB)로 실행돼서 MySQL 없이도 `mvnw install`이 통과한다.
+`prod`로 두면 MySQL 접속 정보(`DB_PASSWORD`, `JWT_SECRET`)가 있어야 한다.
 
 **5. 서버는 두 개다.** 백엔드(8080)와 프론트엔드(5173)는 서로 다른 서버라서 터미널 창이 각각 필요하다.
 
@@ -215,13 +229,8 @@ IDE의 Maven 실행 설정도 Wrapper를 쓰도록 맞췄다.
 * **`useEffect` 무한 요청 방지**
     * 증상: [참고한 Todo 앱](https://github.com/shim369/React-TypeScript-SpringBoot-Todo-App)에서 `useEffect(..., [tasks])`가 목록이 바뀔 때마다 다시 실행되어 `getAll` 요청이 끝없이 반복됐다. (네트워크 탭에서 20초에 1,400여 건)
     * 해결: 내 프로젝트에서는 의존성 배열을 정리하고, 추가 / 수정 / 삭제가 끝난 뒤에만 `loadTasks()`로 목록을 다시 불러오게 설계했다.
-* **프론트엔드 빌드 도구: Create React App 대신 Vite 선택**
-    * 배경: 참고한 Todo 앱은 CRA(포트 3000)를 쓴다. CRA는 오래된 TypeScript(3.9)에 묶여 IDE 경고(`TS17004`)가 계속 남았고, 새 기능 추가 없이 사실상 유지보수가 중단된 상태다.
-    * 선택 이유: 개발 서버 시작과 수정 반영이 빠르고, `vite.config.ts` 한 파일로 설정이 열려 있으며, 의존성이 가볍고 유지보수가 활발하다.
-    * 차이점: 실행 명령 `npm start` → `npm run dev`, 포트 3000 → 5173, 엔트리 `src/index.tsx` → `src/main.tsx`와 루트 `index.html`, 환경변수 `REACT_APP_*` → `VITE_*`
-    * 주의: 사용 중인 Node 18에서는 `vite@5`를 써야 했다. (최신 Vite는 더 높은 Node 버전을 요구한다.)
 * **테스트가 DB 없이는 실패하는 문제 (H2 도입)**
-    * 증상: `mvnw install`의 테스트 단계에서 `Access denied for user 'root'`로 실패했다. IntelliJ 실행 설정에만 `DB_PASSWORD`를 넣어 둬서, 터미널에는 값이 전달되지 않았다.
+    * 증상: `mvnw install`의 테스트 단계에서 `Access denied for user 'root'`로 실패했다. IDE의 실행 설정에만 `DB_PASSWORD`를 넣어 둬서, 터미널에는 값이 전달되지 않았다.
     * 해결: `application.yaml`을 프로파일로 나눠서 기본(`local`)은 H2 메모리 DB, 서버(`prod`)는 MySQL로 분리했다. 이제 테스트는 DB 없이 통과한다.
 
 <br />

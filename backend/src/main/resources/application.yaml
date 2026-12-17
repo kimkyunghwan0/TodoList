@@ -2,7 +2,7 @@ spring:
   application:
     name: demo
   profiles:
-    default: local   # 프로파일을 지정하지 않으면 local(H2)로 실행. 서버에서는 SPRING_PROFILES_ACTIVE=prod
+    default: local   # 실행할 프로파일: local(H2 메모리 DB) 또는 prod(MySQL). 바꿀 때 이 값을 직접 수정
   jpa:
     show-sql: true
 

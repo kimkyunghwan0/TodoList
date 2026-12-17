@@ -1,7 +1,9 @@
 package com.todo.demo.controller;
 
+import com.todo.demo.dto.TaskDto;
 import com.todo.demo.model.Task;
 import com.todo.demo.service.TaskService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,11 +30,12 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    // 추가: POST /task/add
+    // 추가: POST /task/add  (입력 검증은 @Valid, 오류 응답은 GlobalExceptionHandler가 담당)
     @PostMapping("/add")
-    public Task add(@RequestBody Task task, Authentication auth) {
-        task.setId(0);   // 요청에 id를 실어 보내 남의 할 일을 덮어쓰는 것을 방지 (항상 새로 추가)
-        return taskService.saveTask(task, auth.getName());
+    public Task add(@Valid @RequestBody TaskDto.Request req, Authentication auth) {
+        Task task = new Task();   // 요청 값 중 허용한 필드만 사용 (번호 등을 실어 보내 남의 할 일을 덮어쓰는 것을 방지)
+        applyFields(task, req);
+        return taskService.addTask(task, auth.getName());
     }
 
     // 내 할 일 전체 조회: GET /task/getAll
@@ -41,35 +44,35 @@ public class TaskController {
         return taskService.getAllTasks(auth.getName());
     }
 
-    // 1건 조회: GET /task/get/{id}  (없거나 내 것이 아니면 404)
-    @GetMapping("/get/{id}")
-    public ResponseEntity<Task> getById(@PathVariable int id, Authentication auth) {
-        Task task = taskService.getTaskById(id, auth.getName());
-        if (task == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(task);
+    // 1건 조회: GET /task/get/{taskNo}  (없거나 내 것이 아니면 404)
+    @GetMapping("/get/{taskNo}")
+    public Task getById(@PathVariable int taskNo, Authentication auth) {
+        return taskService.getTaskByTaskNo(taskNo, auth.getName());
     }
 
-    // 수정: PUT /task/update/{id}  (없거나 내 것이 아니면 404)
-    @PutMapping("/update/{id}")
-    public ResponseEntity<Task> update(@PathVariable int id, @RequestBody Task task, Authentication auth) {
-        Task existing = taskService.getTaskById(id, auth.getName());
-        if (existing == null) {
-            return ResponseEntity.notFound().build();
-        }
-        existing.setTitle(task.getTitle());
-        existing.setUrl(task.getUrl());
-        return ResponseEntity.ok(taskService.saveTask(existing, auth.getName()));
+    // 수정: PUT /task/update/{taskNo}  (없거나 내 것이 아니면 404)
+    @PutMapping("/update/{taskNo}")
+    public Task update(@PathVariable int taskNo, @Valid @RequestBody TaskDto.Request req, Authentication auth) {
+        Task changes = new Task();
+        applyFields(changes, req);
+        // 완료 여부를 보내지 않으면 null → 서비스가 기존 값을 유지
+        changes.setDone(req.done() == null || req.done().isEmpty() ? null : req.done());
+        return taskService.updateTask(taskNo, auth.getName(), changes);
     }
 
-    // 삭제: DELETE /task/delete/{id}  (없거나 내 것이 아니면 404)
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<Void> delete(@PathVariable int id, Authentication auth) {
-        if (taskService.getTaskById(id, auth.getName()) == null) {
-            return ResponseEntity.notFound().build();
-        }
-        taskService.deleteTask(id, auth.getName());
+    // 삭제: DELETE /task/delete/{taskNo}  (없거나 내 것이 아니면 404)
+    @DeleteMapping("/delete/{taskNo}")
+    public ResponseEntity<Void> delete(@PathVariable int taskNo, Authentication auth) {
+        taskService.getTaskByTaskNo(taskNo, auth.getName());   // 없거나 내 것이 아니면 404
+        taskService.deleteTask(taskNo, auth.getName());
         return ResponseEntity.noContent().build();
+    }
+
+    // 요청 값을 엔티티에 옮김 (추가와 수정에서 공통). 우선순위를 안 보내면 보통('2')으로 둠
+    private void applyFields(Task task, TaskDto.Request req) {
+        task.setTitle(req.title().trim());
+        task.setDueDate(req.dueDate());
+        task.setPriority(req.priority() == null || req.priority().isEmpty() ? "2" : req.priority());
+        task.setContent(req.content());
     }
 }

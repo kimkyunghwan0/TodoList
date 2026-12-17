@@ -13,13 +13,13 @@ export async function addTask(input: TaskInput): Promise<Task> {
   return res.json()
 }
 
-// PUT /task/update/{id}
-export async function updateTask(id: number, input: TaskInput): Promise<Task> {
-  const res = await request(`/task/update/${id}`, jsonRequest('PUT', input))
+// PUT /task/update/{taskNo}
+export async function updateTask(taskNo: number, input: TaskInput): Promise<Task> {
+  const res = await request(`/task/update/${taskNo}`, jsonRequest('PUT', input))
   return res.json()
 }
 
-// DELETE /task/delete/{id}
-export async function deleteTask(id: number): Promise<void> {
-  await request(`/task/delete/${id}`, { method: 'DELETE' })
+// DELETE /task/delete/{taskNo}
+export async function deleteTask(taskNo: number): Promise<void> {
+  await request(`/task/delete/${taskNo}`, { method: 'DELETE' })
 }
