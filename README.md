@@ -54,7 +54,7 @@ JSP와 Spring으로 개발하던 경험을 바탕으로, React(TypeScript)와 Sp
   </tr>
   <tr>
     <td><img src="screenshot/alert.png" alt="마감 알림" width="400" /></td>
-    <td><img src="screenshot/extenstions.png" alt="크롬 확장 프로그램" width="400" /></td>
+    <td><img src="screenshot/extensions.png" alt="크롬 확장 프로그램" width="400" /></td>
   </tr>
 </table>
 
