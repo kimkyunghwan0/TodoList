@@ -7,6 +7,7 @@ import { login, logout, me, signup } from './api/userApi'
 import AuthForm from './components/AuthForm'
 import TaskForm from './components/TaskForm'
 import TaskItem from './components/TaskItem'
+import { useDueNotification } from './hooks/useDueNotification'
 import './App.css'
 
 type Filter = 'all' | 'active' | 'done'
@@ -34,6 +35,8 @@ function App() {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Filter>('all')   // 목록 필터: 전체 / 진행 중 / 완료
   const [sort, setSort] = useState<Sort>('no')          // 정렬 기준
+  const [query, setQuery] = useState('')                // 검색어 (제목, 메모)
+  const { permission, requestPermission } = useDueNotification(user?.userId, tasks)   // 마감 임박 브라우저 알림
   const [folded, setFolded] = useState<Record<string, boolean>>({})   // 접어 둔 그룹 (전체 탭의 진행 중 / 완료)
 
   // 오류 처리 공통: 401이면 토큰이 만료/무효인 것이므로 로그인 화면으로 돌려보냄
@@ -113,6 +116,17 @@ function App() {
     run(() => updateTask(taskNo, input), '수정하지 못했습니다.')
   const handleDelete = (taskNo: number) => run(() => deleteTask(taskNo), '삭제하지 못했습니다.')
 
+  // 완료한 할 일을 모두 삭제 (검색어와 상관없이 완료 전체). 되돌릴 수 없으므로 먼저 확인
+  const handleClearDone = async () => {
+    const doneTasks = tasks.filter((t) => t.done === '1')
+    if (!window.confirm(`완료한 할 일 ${doneTasks.length}개를 모두 삭제할까요? 되돌릴 수 없습니다.`)) return
+    await run(async () => {
+      for (const t of doneTasks) {
+        await deleteTask(t.taskNo)
+      }
+    }, '삭제하지 못했습니다.')
+  }
+
   // 필터에 맞는 할 일만 보여 주고, 탭에 개수를 함께 표시
   const counts: Record<Filter, number> = {
     all: tasks.length,
@@ -126,8 +140,10 @@ function App() {
     due: (a, b) => (a.dueDate ?? '9999-99-99').localeCompare(b.dueDate ?? '9999-99-99') || a.taskNo - b.taskNo,
     priority: (a, b) => (a.priority ?? '2').localeCompare(b.priority ?? '2') || a.taskNo - b.taskNo,
   }
+  const keyword = query.trim().toLowerCase()
   const visibleTasks = tasks
     .filter((t) => filter === 'all' || (filter === 'done') === (t.done === '1'))
+    .filter((t) => !keyword || t.title.toLowerCase().includes(keyword) || (t.content ?? '').toLowerCase().includes(keyword))
     .sort(sortFns[sort])
 
   if (checking) {
@@ -155,6 +171,11 @@ function App() {
       <header className="header">
         <h1 className="brand">Todo</h1>
         <div className="user-box">
+          {permission === 'default' && (
+            <button className="btn btn-ghost btn-sm" onClick={requestPermission}>
+              🔔 마감 알림 켜기
+            </button>
+          )}
           <span className="username">{user.userName}님</span>
           <button className="btn btn-ghost" onClick={handleLogout}>
             로그아웃
@@ -173,6 +194,16 @@ function App() {
 
       <TaskForm onAdd={handleAdd} />
 
+      <div className="search-box">
+        <input
+          type="search"
+          placeholder="검색 (제목, 메모)"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="검색"
+        />
+      </div>
+
       <div className="tabs" role="tablist">
         {(Object.keys(FILTER_LABELS) as Filter[]).map((f) => (
           <button
@@ -185,13 +216,20 @@ function App() {
             {FILTER_LABELS[f]} <span className="tab-count">{counts[f]}</span>
           </button>
         ))}
-        <select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="정렬">
-          {(Object.keys(SORT_LABELS) as Sort[]).map((s) => (
-            <option key={s} value={s}>
-              {SORT_LABELS[s]}
-            </option>
-          ))}
-        </select>
+        <div className="tab-tools">
+          {counts.done > 0 && (
+            <button className="btn btn-ghost btn-sm" onClick={handleClearDone}>
+              완료 비우기
+            </button>
+          )}
+          <select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="정렬">
+            {(Object.keys(SORT_LABELS) as Sort[]).map((s) => (
+              <option key={s} value={s}>
+                {SORT_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {loading ? (
@@ -232,7 +270,7 @@ function App() {
             </section>
           ))}
           {visibleTasks.length === 0 && !error && (
-            <p className="empty empty-box">{EMPTY_MESSAGES[filter]}</p>
+            <p className="empty empty-box">{keyword ? '검색 결과가 없습니다.' : EMPTY_MESSAGES[filter]}</p>
           )}
         </>
       )}

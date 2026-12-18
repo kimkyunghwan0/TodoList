@@ -79,7 +79,7 @@
 }
 
 .btn-ghost {
-  background: transparent;
+  background: #fff;
   border-color: var(--border);
   color: var(--text);
 }
@@ -367,9 +367,19 @@ select:focus {
 
 .sort-select {
   width: auto;
-  margin-left: auto;
-  padding: 6px 10px;
+  padding: 0 10px;
   font-size: 0.9rem;
+}
+
+.tab-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.search-box {
+  margin-bottom: 12px;
 }
 
 .task-main {

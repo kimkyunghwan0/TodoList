@@ -124,7 +124,7 @@ export default function TaskItem({ task, onUpdate, onDelete }: Props) {
         <button className="btn btn-ghost btn-sm" onClick={startEdit}>
           수정
         </button>
-        <button className="btn btn-danger btn-sm" onClick={() => onDelete(task.taskNo)}>
+        <button className="btn btn-danger btn-sm" onClick={() => window.confirm(`"${task.title}"을(를) 삭제할까요?`) && onDelete(task.taskNo)}>
           삭제
         </button>
       </div>
