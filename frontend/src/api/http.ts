@@ -3,7 +3,8 @@ import { clearTokens, getAccessToken, getRefreshToken, pullFromExtension, setTok
 export { clearTokens, setTokens }
 
 // 백엔드 서버 주소 (Spring Boot)
-export const BASE_URL = 'http://localhost:8080'
+// 서버 주소는 public/config.js 에서 읽음 (배포할 때 그 파일만 교체)
+export const BASE_URL = window.APP_CONFIG.API_URL
 
 // 서버가 오류 응답(401, 404 등)을 준 경우의 예외. status로 종류를 구분한다.
 export class ApiError extends Error {

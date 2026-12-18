@@ -23,6 +23,12 @@ const pushToExtension = (tokens: { access: string; refresh: string } | null, at:
   }
 }
 
+// 서버/웹 앱 주소(config.js)를 확장에 알려 줌: 확장에는 주소 설정 파일이 따로 없음
+// 확장의 content script는 페이지보다 먼저 실행되므로, 이 모듈이 불러와지는 시점에 이미 표시가 있음
+if (hasExtension()) {
+  window.postMessage({ source: 'todo-app', type: 'config', config: window.APP_CONFIG }, window.location.origin)
+}
+
 export const setTokens = (access: string, refresh: string) => {
   const at = Date.now()
   localStorage.setItem(ACCESS_KEY, access)

@@ -13,6 +13,15 @@ window.addEventListener('message', async (event) => {
   if (event.source !== window || event.data?.source !== 'todo-app') return
 
   const { type } = event.data
+
+  if (type === 'config') {   // 웹 앱의 config.js 값(서버/웹 앱 주소)을 저장: 확장은 이 주소로 서버를 호출함
+    const { API_URL, APP_URL } = event.data.config ?? {}
+    if (typeof API_URL === 'string' && typeof APP_URL === 'string') {
+      await chrome.storage.local.set({ config: { API_URL, APP_URL } })
+    }
+    return
+  }
+
   const { tokenState } = await chrome.storage.local.get('tokenState')   // { tokens, at }
 
   if (type === 'push') {

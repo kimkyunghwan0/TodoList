@@ -10,8 +10,12 @@
 // 그래서 서버에서 목록을 가져올 때마다 chrome.storage에 저장해 두고(tasksCache),
 // 서버에 연결할 수 없으면 마지막으로 가져온 목록으로 알림 (마감일은 "오늘" 기준으로 다시 계산하므로 날짜는 정확함)
 
-const API = 'http://localhost:8080'
-const APP_URL = 'http://localhost:5173/'
+// 서버/웹 앱 주소는 이 확장에 따로 두지 않고, 웹 앱이 열릴 때 보내 준 frontend/public/config.js 의 값을 사용
+async function loadConfig() {
+  const { config } = await chrome.storage.local.get('config')
+  return config ?? null   // { API_URL, APP_URL }
+}
+
 const ALARM = 'todo-check'
 const CHECK_MINUTES = 30   // 브라우저가 계속 켜져 있을 때 날짜가 바뀐 것을 확인하는 간격
 const ID_PREFIX = 'todo-'   // 알림 ID는 항상 이 글자로 시작
@@ -39,9 +43,9 @@ function userIdOf(accessToken) {
 }
 
 // 리프레시 토큰으로 두 토큰을 새로 받음. 성공하면 새 토큰을 저장해서 돌려주고, 실패하면 null
-async function refresh(tokens) {
+async function refresh(tokens, apiUrl) {
   try {
-    const res = await fetch(`${API}/user/refresh`, {
+    const res = await fetch(`${apiUrl}/user/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: tokens.refresh }),
@@ -57,12 +61,12 @@ async function refresh(tokens) {
 }
 
 // 내 할 일 목록. 액세스 토큰이 만료(401)됐으면 한 번 재발급해서 다시 시도. 실패하면 null
-async function fetchTasks(tokens) {
-  const get = (t) => fetch(`${API}/task/getAll`, { headers: { Authorization: `Bearer ${t.access}` } })
+async function fetchTasks(tokens, apiUrl) {
+  const get = (t) => fetch(`${apiUrl}/task/getAll`, { headers: { Authorization: `Bearer ${t.access}` } })
   try {
     let res = await get(tokens)
     if (res.status === 401) {
-      const next = await refresh(tokens)
+      const next = await refresh(tokens, apiUrl)
       if (!next) return null
       tokens = next
       res = await get(tokens)
@@ -115,13 +119,13 @@ function notify(title, message) {
 // force가 true면(확장 아이콘 클릭) 하루 한 번 제한과 상관없이 결과를 항상 알려 줌
 async function check(force = false) {
   const tokens = await loadTokens()
-  if (!tokens) {
+  const config = await loadConfig()   // 서버 주소: 웹 앱이 열릴 때 토큰과 함께 받아 둠
+  if (!tokens || !config) {
     await chrome.storage.local.remove('tasksCache')   // 로그아웃 상태: 저장해 둔 목록도 지움
-    if (force) notify('Todo 마감 알림', '웹 앱(localhost:5173)에 먼저 로그인해 주세요.')
     return
   }
 
-  const result = await fetchTasks(tokens)
+  const result = await fetchTasks(tokens, config.API_URL)
   const userId = userIdOf((result?.tokens ?? tokens).access)
 
   let tasks
@@ -179,8 +183,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // 확장 아이콘을 누르면 지금 바로 확인 (테스트용)
 chrome.action.onClicked.addListener(() => check(true))
 // 알림을 누르면 웹 앱 열기
-chrome.notifications.onClicked.addListener((id) => {
+chrome.notifications.onClicked.addListener(async (id) => {
   if (!id.startsWith(ID_PREFIX)) return
-  chrome.tabs.create({ url: APP_URL })
+  const config = await loadConfig()
+  if (config) chrome.tabs.create({ url: config.APP_URL })
   chrome.notifications.clear(id)
 })

@@ -2,6 +2,7 @@ package com.todo.demo.config;
 
 import com.todo.demo.security.JwtAuthenticationFilter;
 import com.todo.demo.security.JwtProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -61,11 +62,11 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // React 개발 서버(5173)에서 오는 요청을 허용 (Authorization 헤더 포함)
+    // 허용할 웹 앱 주소는 application.yaml의 app.cors.allowed-origins (배포할 때는 환경변수 CORS_ORIGINS로 지정)
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));   // Authorization, Content-Type 허용 (쿠키를 쓰지 않으므로 allowCredentials 불필요)
 

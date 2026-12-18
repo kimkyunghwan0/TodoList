@@ -6,6 +6,11 @@ spring:
   jpa:
     show-sql: true
 
+# CORS: API를 호출할 수 있는 웹 앱 주소 (쉼표로 여러 개). 기본값은 React 개발 서버, 다른 주소면 환경변수 CORS_ORIGINS로 지정
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
 # JWT 설정 (공통). secret은 프로파일별 파일(application-local / application-prod)에서 지정
 jwt:
   access-expiration-minutes: 15   # 로그인 인증 토큰의 유효기간
